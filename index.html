@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>三角函數：四象限怪物追逐戰</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Microsoft JhengHei", sans-serif; }
+        body {
+            background: #181824;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+        #game-box {
+            width: 100%;
+            max-width: 450px;
+            background: #181824;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        /* 上半部：450x450 正方形草地舞台 */
+        #stage {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background-color: #98fb98;
+            background-image: url('bg.png');
+            background-size: cover;
+            background-position: center;
+            overflow: hidden;
+        }
+        .q-label {
+            position: absolute;
+            color: rgb(0, 70, 0);
+            font-size: 14px;
+            font-weight: bold;
+        }
+        #axis-tag {
+            display: none;
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ff9800;
+            color: #fff;
+            font-size: 13px;
+            font-weight: bold;
+            padding: 5px 14px;
+            border-radius: 14px;
+            white-space: nowrap;
+            z-index: 10;
+        }
+        #boss {
+            position: absolute;
+            width: 18%;
+            height: 18%;
+            transform: translate(-50%, -50%);
+            transition: left 0.4s ease, top 0.4s ease;
+        }
+        #boss img { width: 100%; height: 100%; object-fit: contain; }
+
+        /* 中間：狀態面板 */
+        #status {
+            background: #252538;
+            padding: 10px 15px;
+        }
+        .hp-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 6px;
+        }
+        .hp-bg {
+            flex: 1;
+            height: 14px;
+            background: #444;
+            border-radius: 7px;
+            overflow: hidden;
+        }
+        #hp-fill {
+            width: 100%;
+            height: 100%;
+            background: #e53935;
+            transition: width 0.3s;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+        }
+
+        /* 下半部：三張英雄卡牌 */
+        #cards {
+            display: flex;
+            gap: 10px;
+            padding: 12px 15px 6px 15px;
+        }
+        .card {
+            flex: 1;
+            background: #2d2d44;
+            border: 2px solid #5a5a78;
+            border-radius: 10px;
+            padding: 8px 4px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.15s;
+            user-select: none;
+        }
+        .card:hover { background: #41415f; }
+        .card:active { transform: scale(0.95); }
+        .card img {
+            width: 76px;
+            height: 76px;
+            object-fit: cover;
+            border-radius: 6px;
+            margin-bottom: 4px;
+        }
+        .card h3 { font-size: 14px; color: #fff; margin-bottom: 2px; }
+        .card p { font-size: 11px; color: #b4b4c8; }
+
+        /* 底部戰鬥訊息 + 重玩按鈕 */
+        #msg-bar {
+            padding: 8px 15px 14px 15px;
+            text-align: center;
+            font-size: 13px;
+            color: #ffb74d;
+            min-height: 36px;
+        }
+        #restart-btn {
+            display: none;
+            margin: 0 auto 14px auto;
+            padding: 6px 18px;
+            background: #4db6ac;
+            color: #181824;
+            font-weight: bold;
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-box">
+        <div id="stage">
+            <div class="q-label" style="top:10px; right:12px;">Ⅰ 第一象限</div>
+            <div class="q-label" style="top:10px; left:12px;">Ⅱ 第二象限</div>
+            <div class="q-label" style="bottom:10px; left:12px;">Ⅲ 第三象限</div>
+            <div class="q-label" style="bottom:10px; right:12px;">Ⅳ 第四象限</div>
+            <div id="axis-tag">落在座標軸上！攻擊免耗能量！</div>
+            <div id="boss"><img src="boss.png" alt="Boss"></div>
+        </div>
+
+        <div id="status">
+            <div class="hp-row">
+                <div class="hp-bg"><div id="hp-fill"></div></div>
+                <div id="hp-text" style="font-size:13px;">Boss HP: 200/200</div>
+            </div>
+            <div class="info-row">
+                <div id="pos-text" style="color:#ffb74d;">位置: 0° (正 X 軸)</div>
+                <div id="player-text" style="color:#4db6ac;">玩家HP: 100 | 護盾: 0</div>
+            </div>
+        </div>
+
+        <div id="cards">
+            <div class="card" onclick="attack('sin')">
+                <img src="sin.png" alt="sin">
+                <h3>冒險家 sin</h3>
+                <p>一二象限為正</p>
+            </div>
+            <div class="card" onclick="attack('cos')">
+                <img src="cos.png" alt="cos">
+                <h3>魔法師 cos</h3>
+                <p>一四象限為正</p>
+            </div>
+            <div class="card" onclick="attack('tan')">
+                <img src="tan.png" alt="tan">
+                <h3 id="tan-title">精靈 tan</h3>
+                <p>90°/270° 癱瘓</p>
+            </div>
+        </div>
+
+        <div id="msg-bar">點擊下方角色卡牌發動攻擊！</div>
+        <button id="restart-btn" onclick="resetGame()">重新開始</button>
+    </div>
+
+    <script>
+        const possibleAngles = [0, 30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330];
+        let angleDeg, bossMaxHp = 200, bossHp, playerHp, shield, tanParalyzed, turn, gameOver;
+
+        function resetGame() {
+            angleDeg = possibleAngles[Math.floor(Math.random() * possibleAngles.length)];
+            bossHp = bossMaxHp;
+            playerHp = 100;
+            shield = 0;
+            tanParalyzed = false;
+            turn = 1;
+            gameOver = false;
+            document.getElementById('msg-bar').innerText = "點擊下方角色卡牌發動攻擊！";
+            document.getElementById('restart-btn').style.display = "none";
+            updateUI();
+        }
+
+        function getQuadrantName(deg) {
+            deg = deg % 360;
+            if (deg === 0) return "正 X 軸 (界角)";
+            if (deg === 90) return "正 Y 軸 (界角)";
+            if (deg === 180) return "負 X 軸 (界角)";
+            if (deg === 270) return "負 Y 軸 (界角)";
+            if (deg < 90) return "第一象限";
+            if (deg < 180) return "第二象限";
+            if (deg < 270) return "第三象限";
+            return "第四象限";
+        }
+
+        function updateUI() {
+            const rad = angleDeg * Math.PI / 180;
+            // 以百分比計算位置（中心 50%，半徑 32%）
+            const bx = 50 + 32 * Math.cos(rad);
+            const by = 50 - 32 * Math.sin(rad);
+            const bossEl = document.getElementById('boss');
+            bossEl.style.left = bx + '%';
+            bossEl.style.top = by + '%';
+
+            document.getElementById('axis-tag').style.display = (angleDeg % 90 === 0) ? 'block' : 'none';
+            document.getElementById('hp-fill').style.width = Math.max(0, bossHp / bossMaxHp * 100) + '%';
+            document.getElementById('hp-text').innerText = `Boss HP: ${bossHp}/${bossMaxHp}`;
+            document.getElementById('pos-text').innerText = `位置: ${angleDeg}° (${getQuadrantName(angleDeg)})`;
+            document.getElementById('player-text').innerText = `玩家HP: ${playerHp} | 護盾: ${shield}`;
+            document.getElementById('tan-title').innerText = tanParalyzed ? "精靈 tan [癱瘓]" : "精靈 tan";
+        }
+
+        function attack(hero) {
+            if (gameOver) return;
+            const rad = (angleDeg % 360) * Math.PI / 180;
+            let msg = "";
+
+            if (hero === 'sin') {
+                const val = Math.sin(rad);
+                const dmg = Math.round(35 * val);
+                if (dmg >= 0) {
+                    bossHp = Math.max(0, bossHp - dmg);
+                    msg = `sin(${angleDeg}°)=${val.toFixed(2)}，造成 ${dmg} 點傷害！`;
+                } else {
+                    const heal = Math.abs(dmg);
+                    bossHp = Math.min(bossMaxHp, bossHp + heal);
+                    msg = `sin(${angleDeg}°)=${val.toFixed(2)} 為負，幫 Boss 補了 ${heal} 血！`;
+                }
+            } else if (hero === 'cos') {
+                const val = Math.cos(rad);
+                const gain = Math.round(35 * val);
+                if (gain > 0) {
+                    shield += gain;
+                    msg = `cos(${angleDeg}°)=${val.toFixed(2)}，獲得 ${gain} 點護盾！`;
+                } else {
+                    msg = `cos(${angleDeg}°)=${val.toFixed(2)} ≤ 0，護盾發動失敗！`;
+                }
+            } else if (hero === 'tan') {
+                if (tanParalyzed) {
+                    msg = "精靈仍在癱瘓中！本回合跳過並解除癱瘓。";
+                    tanParalyzed = false;
+                } else if (angleDeg % 180 === 90) {
+                    tanParalyzed = true;
+                    msg = `tan(${angleDeg}°) 無意義！精靈癱瘓 1 回合！`;
+                } else if (angleDeg % 180 === 0) {
+                    msg = `tan(${angleDeg}°) = 0，造成 0 點傷害！`;
+                } else {
+                    const val = Math.tan(rad);
+                    const dmg = Math.round(25 * Math.abs(val));
+                    bossHp = Math.max(0, bossHp - dmg);
+                    msg = `|tan(${angleDeg}°)|=${Math.abs(val).toFixed(2)}，造成 ${dmg} 爆發傷害！`;
+                }
+            }
+
+            if (bossHp <= 0) {
+                document.getElementById('msg-bar').innerText = `恭喜通關！你在第 ${turn} 回合擊敗了 Boss！`;
+                document.getElementById('restart-btn').style.display = "block";
+                gameOver = true;
+                updateUI();
+                return;
+            }
+
+            // Boss 反擊
+            const bossAtk = 15;
+            const blocked = Math.min(shield, bossAtk);
+            shield -= blocked;
+            playerHp = Math.max(0, playerHp - (bossAtk - blocked));
+
+            if (playerHp <= 0) {
+                document.getElementById('msg-bar').innerText = "玩家倒下了！點擊下方按鈕重新開始！";
+                document.getElementById('restart-btn').style.display = "block";
+                gameOver = true;
+                updateUI();
+                return;
+            }
+
+            angleDeg = possibleAngles[Math.floor(Math.random() * possibleAngles.length)];
+            turn++;
+            document.getElementById('msg-bar').innerText = msg;
+            updateUI();
+        }
+
+        resetGame();
+    </script>
+</body>
+</html>
