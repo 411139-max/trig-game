@@ -260,7 +260,7 @@
                 } else {
                     msg = `cos(${angleDeg}°)=${val.toFixed(2)} ≤ 0，護盾發動失敗！`;
                 }
-           } else if (hero === 'tan') {
+          } else if (hero === 'tan') {
                 if (tanParalyzed) {
                     msg = "精靈仍在癱瘓中！本回合跳過並解除癱瘓。";
                     tanParalyzed = false;
@@ -274,7 +274,8 @@
                     const dmg = Math.round(30 * val);
                     if (dmg >= 0) {
                         bossHp = Math.max(0, bossHp - dmg);
-                        msg = `tan(${angleDeg}°)=${val.toFixed(2)}，造成 ${dmg} 爆發傷害！`;
+                        bossStunned = true;
+                        msg = `tan(${angleDeg}°)=${val.toFixed(2)}，造成 ${dmg} 傷害並使怪物眩暈 1 回合！`;
                     } else {
                         const heal = Math.abs(dmg);
                         bossHp = Math.min(bossMaxHp, bossHp + heal);
