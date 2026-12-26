@@ -291,4 +291,57 @@
                 } else if (angleDeg % 180 === 90) {
                     tanParalyzed = true;
                     msg = `tan(${angleDeg}°) 無意義！精靈癱瘓 1 回合！`;
-                } else if (angleDeg %
+                } else if (angleDeg % 180 === 0) {
+                    msg = `tan(${angleDeg}°) = 0，造成 0 點傷害！`;
+                } else {
+                    const val = Math.tan(rad);
+                    const dmg = Math.round(30 * val);
+                    if (dmg >= 0) {
+                        bossHp = Math.max(0, bossHp - dmg);
+                        bossStunned = true;
+                        msg = `tan(${angleDeg}°)=${val.toFixed(2)}，造成 ${dmg} 傷害並使怪物眩暈 1 回合！`;
+                    } else {
+                        const heal = Math.abs(dmg);
+                        bossHp = Math.min(bossMaxHp, bossHp + heal);
+                        msg = `tan(${angleDeg}°)=${val.toFixed(2)} 為負，幫 Boss 補了 ${heal} 血！`;
+                    }
+                }
+            }
+
+            if (bossHp <= 0) {
+                document.getElementById('msg-bar').innerText = `恭喜通關！你在第 ${turn} 回合擊敗了 Boss！`;
+                document.getElementById('restart-btn').style.display = "block";
+                gameOver = true;
+                updateUI();
+                return;
+            }
+
+            // Boss 反擊（被眩暈時暫停攻擊一次）
+            if (bossStunned) {
+                bossStunned = false;
+                msg += " (怪物眩暈中，本回合暫停攻擊一次！)";
+            } else {
+                const bossAtk = 15;
+                const blocked = Math.min(shield, bossAtk);
+                shield -= blocked;
+                playerHp = Math.max(0, playerHp - (bossAtk - blocked));
+            }
+
+            if (playerHp <= 0) {
+                document.getElementById('msg-bar').innerText = "玩家倒下了！點擊下方按鈕重新開始！";
+                document.getElementById('restart-btn').style.display = "block";
+                gameOver = true;
+                updateUI();
+                return;
+            }
+
+            angleDeg = possibleAngles[Math.floor(Math.random() * possibleAngles.length)];
+            turn++;
+            document.getElementById('msg-bar').innerText = msg;
+            updateUI();
+        }
+
+        resetGame();
+    </script>
+</body>
+</html>
