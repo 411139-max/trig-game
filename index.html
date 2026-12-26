@@ -189,6 +189,11 @@
         <button id="restart-btn" onclick="resetGame()">重新開始</button>
     </div>
 
+    <div id="rules-box">
+        <h4>📖 遊戲規則</h4>
+        <p>觀察 Boss 目前所在的角度與象限，點擊下方角色發動攻擊。三角函數值為<strong>正</strong>會造成相應的能力效果，為<strong>負</strong>會幫 Boss 補血，每次行動Boss將會攻擊玩家15HP，直到將 Boss 血量歸零即獲勝！</p>
+    </div>
+
     <script>
         const possibleAngles = [0, 30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330];
         let angleDeg, bossMaxHp = 200, bossHp, playerHp, shield, tanParalyzed, turn, gameOver;
@@ -260,7 +265,7 @@
                 } else {
                     msg = `cos(${angleDeg}°)=${val.toFixed(2)} ≤ 0，護盾發動失敗！`;
                 }
-          } else if (hero === 'tan') {
+         } else if (hero === 'tan') {
                 if (tanParalyzed) {
                     msg = "精靈仍在癱瘓中！本回合跳過並解除癱瘓。";
                     tanParalyzed = false;
@@ -274,7 +279,7 @@
                     const dmg = Math.round(30 * val);
                     if (dmg >= 0) {
                         bossHp = Math.max(0, bossHp - dmg);
-                        bossStunned = true;
+                        bossStunned = true; // ← 關鍵：讓怪物眩暈，暫停打玩家一次
                         msg = `tan(${angleDeg}°)=${val.toFixed(2)}，造成 ${dmg} 傷害並使怪物眩暈 1 回合！`;
                     } else {
                         const heal = Math.abs(dmg);
