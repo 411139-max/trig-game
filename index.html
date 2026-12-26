@@ -143,6 +143,25 @@
             border-radius: 16px;
             cursor: pointer;
         }
+
+        /* 遊戲規則文字（無框框、對齊遊戲寬度、保留變色） */
+        #rules-box {
+            width: 100%;
+            max-width: 450px;
+            margin-top: 12px;
+            padding: 0 4px;
+            font-size: 12.5px;
+            line-height: 1.6;
+            color: #d4d4e6;
+        }
+        #rules-box h4 {
+            color: #4db6ac;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+        #rules-box strong {
+            color: #ffb74d;
+        }
     </style>
 </head>
 <body>
@@ -226,7 +245,6 @@
 
         function updateUI() {
             const rad = angleDeg * Math.PI / 180;
-            // 以百分比計算位置（中心 50%，半徑 32%）
             const bx = 50 + 32 * Math.cos(rad);
             const by = 50 - 32 * Math.sin(rad);
             const bossEl = document.getElementById('boss');
@@ -273,15 +291,4 @@
                 } else if (angleDeg % 180 === 90) {
                     tanParalyzed = true;
                     msg = `tan(${angleDeg}°) 無意義！精靈癱瘓 1 回合！`;
-                } else if (angleDeg % 180 === 0) {
-                    msg = `tan(${angleDeg}°) = 0，造成 0 點傷害！`;
-                } else {
-                    const val = Math.tan(rad);
-                    const dmg = Math.round(30 * val);
-                    if (dmg >= 0) {
-                        bossHp = Math.max(0, bossHp - dmg);
-                        bossStunned = true;
-                        msg = `tan(${angleDeg}°)=${val.toFixed(2)}，造成 ${dmg} 傷害並使怪物眩暈 1 回合！`;
-                    } else {
-                        const heal = Math.abs(dmg);
-                        boss
+                } else if (angleDeg %
